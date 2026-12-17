@@ -1,0 +1,8 @@
+/bin/
+/dist/
+/wiregum
+/wiregum.exe
+.env
+.env.*
+!.env.example
+.DS_Store

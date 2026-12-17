@@ -1,0 +1,46 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+)
+
+// Release builds set version with -ldflags "-X main.version=...".
+var version = "dev"
+
+const help = `WireGum CLI
+
+Usage
+  wiregum <command>
+
+Commands
+  help       Show this help
+  version    Print the CLI version
+
+Merchant API documentation
+  https://wiregum.com/docs/merchant-api
+`
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stdout, help)
+		return 0
+	}
+	if len(args) == 1 {
+		switch args[0] {
+		case "help", "--help", "-h":
+			fmt.Fprint(stdout, help)
+			return 0
+		case "version", "--version", "-v":
+			fmt.Fprintln(stdout, "wiregum", version)
+			return 0
+		}
+	}
+	fmt.Fprintln(stderr, "Invalid command or arguments. Run 'wiregum --help' for usage.")
+	return 2
+}
