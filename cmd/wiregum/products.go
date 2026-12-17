@@ -64,6 +64,9 @@ func productRequest(args []string) (string, url.Values, bool, error) {
 		return "", nil, false, fmt.Errorf("Expected list or get.")
 	}
 	q, asJSON, err := listQuery(args[1:], "status", "sku")
+	if q.Has("status") && q.Get("status") != "active" && q.Get("status") != "draft" {
+		return "", nil, false, fmt.Errorf("Use --status active or draft.")
+	}
 	return "products", q, asJSON, err
 }
 

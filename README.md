@@ -93,6 +93,32 @@ zone. The start is inclusive and the end is exclusive.
 Each call fetches one page (default 50, maximum 100). Keep the same filters and
 use `--after` with the displayed cursor or the JSON `nextCursor` for the next page.
 
+## Browse orders
+
+Use a key with the `orders:read` scope. The key selects test or live orders.
+Simulated orders are separate and do not appear in these results.
+
+```sh
+wiregum orders list --status paid --limit 10
+wiregum orders list --created-after 2026-12-01 --created-before 2026-12-08
+wiregum orders list --updated-after 2026-12-01T12:00:00Z --json
+wiregum orders get "$ORDER_ID"
+wiregum orders get "$ORDER_ID" --json | jq '.data.lineItems'
+```
+
+Pass the ID from the list to `get`. The order number is a display label.
+Use `--status` with `draft`, `pending_payment`, `paid`, `fulfilling`, `shipped`,
+`cancelled` or `refunded`. Status matching is case-insensitive.
+
+Creation and update filters can be combined. Both ranges include their start and
+exclude their end. Use UTC dates or timestamps with a time zone. Each request
+fetches one page (default 50, maximum 100). Repeat the filters with `--after`
+and the previous page's cursor to continue.
+
+The detail view shows line items, discounts, shipping, tax and refunds. Terminal
+output formats amounts in the order currency. JSON preserves the API's integer
+amounts in minor units.
+
 ## Development
 
 ```sh

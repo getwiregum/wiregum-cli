@@ -14,7 +14,7 @@ import (
 var identifier = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
 func listQuery(args []string, filters ...string) (url.Values, bool, error) {
-	var after, before time.Time
+	dates := map[string]time.Time{}
 	q := url.Values{}
 	asJSON := false
 	for i := 0; i < len(args); i++ {
@@ -34,10 +34,6 @@ func listQuery(args []string, filters ...string) (url.Values, bool, error) {
 			return nil, false, fmt.Errorf("Unknown list option.")
 		}
 		switch name {
-		case "status":
-			if value != "active" && value != "draft" {
-				return nil, false, fmt.Errorf("Use --status active or draft.")
-			}
 		case "limit":
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 1 || n > 100 || len(value) > 3 || value[0] == '+' {
@@ -59,22 +55,21 @@ func listQuery(args []string, filters ...string) (url.Values, bool, error) {
 			if _, err := strconv.ParseUint(value, 10, 31); err != nil || len(value) > 10 {
 				return nil, false, fmt.Errorf("Use --available-lte with an integer from 0 to 2147483647.")
 			}
-		case "updated-after", "updated-before":
+		case "created-after", "created-before", "updated-after", "updated-before":
 			date, ok := parseDate(value)
 			if !ok {
 				return nil, false, fmt.Errorf("Use YYYY-MM-DD or an ISO timestamp with a time zone for --%s.", name)
 			}
-			if name == "updated-after" {
-				after = date
-			} else {
-				before = date
-			}
+			dates[name] = date
 		}
 		q.Set(key, value)
 	}
-
-	if q.Has("updated_after") && q.Has("updated_before") && !after.Before(before) {
-		return nil, false, fmt.Errorf("--updated-after must precede --updated-before.")
+	for _, field := range []string{"created", "updated"} {
+		after, hasAfter := dates[field+"-after"]
+		before, hasBefore := dates[field+"-before"]
+		if hasAfter && hasBefore && !after.Before(before) {
+			return nil, false, fmt.Errorf("--%s-after must precede --%s-before.", field, field)
+		}
 	}
 	return q, asJSON, nil
 }
