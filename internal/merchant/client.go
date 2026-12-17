@@ -22,23 +22,23 @@ type Client struct {
 	http   *http.Client
 }
 
-func FromEnv() (*Client, error) {
-	key := strings.TrimSpace(os.Getenv("WIREGUM_MERCHANT_KEY"))
-	if key == "" || strings.ContainsAny(key, " \t\r\n") {
-		return nil, errors.New("set WIREGUM_MERCHANT_KEY to a Merchant API key")
-	}
+func Origin() (string, error) {
 	origin, configured := os.LookupEnv("WIREGUM_BASE_URL")
 	if !configured {
 		origin = "https://wiregum.com"
 	}
 	origin = strings.TrimSuffix(origin, "/")
 	if origin != "https://wiregum.com" && origin != "https://develop.wiregum.com" && !localOrigin(origin) {
-		return nil, errors.New("WIREGUM_BASE_URL must be a WireGum HTTPS origin or a local HTTP origin")
+		return "", errors.New("WIREGUM_BASE_URL must be a WireGum HTTPS origin or a local HTTP origin")
 	}
+	return origin, nil
+}
+
+func newClient(origin, key string) *Client {
 	return &Client{origin: origin, key: key, http: &http.Client{
 		Timeout:       15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}, nil
+	}}
 }
 
 func localOrigin(origin string) bool {

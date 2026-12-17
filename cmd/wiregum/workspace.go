@@ -13,7 +13,7 @@ import (
 
 const workspaceHelp = `Usage: wiregum workspace [--json]
 
-Show the project and mode for WIREGUM_MERCHANT_KEY (requires workspace:read).
+Show the project and mode for the active key (requires workspace:read).
 Use --json to print the full API response.
 `
 

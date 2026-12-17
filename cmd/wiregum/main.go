@@ -15,6 +15,9 @@ Usage
   wiregum <command> [options]
 
 Commands
+  login      Verify and save a Merchant API key
+  logout     Remove the saved key for this API origin
+  whoami     Check the active credentials and workspace
   workspace  Show the project and mode for your Merchant API key
   products   List products or inspect a product and its variants
   inventory  List stock levels and find low-stock variants
@@ -41,6 +44,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	switch args[0] {
+	case "login", "logout", "whoami":
+		return auth(args, os.Stdin, stdout, stderr)
 	case "usage":
 		return usage(args[1:], stdout, stderr)
 	case "shipments":

@@ -2,11 +2,11 @@
 
 A command-line interface for the [WireGum Merchant API](https://wiregum.com/docs/merchant-api).
 
-Use `wiregum workspace` to check which project and mode your Merchant API key selects. Help and version information are available offline.
+Use `wiregum whoami` to check the active key source, API origin, mode and workspace. Help and version information are available offline.
 
 ## Run from source
 
-Use a supported Go release compatible with the minimum version in [go.mod](go.mod). Run these commands from the repository root.
+Use Go 1.26 or later. Run these commands from the repository root.
 
 ```sh
 go run ./cmd/wiregum --help
@@ -33,12 +33,42 @@ wiregum --help
 
 Local builds report `wiregum dev` by default.
 
+## Authenticate
+
+Create a Merchant API key in Developers and grant the scopes needed for your commands.
+
+```sh
+wiregum login
+wiregum whoami
+wiregum whoami --json
+wiregum logout
+```
+
+Paste the key at the hidden prompt. To pipe a key from a secret manager, use
+`wiregum login --stdin`. Login verifies the key before replacing the saved key
+for the current API origin. The CLI uses macOS Keychain, Windows Credential
+Manager or a Secret Service keyring on Linux. If the keyring is unavailable,
+use an environment variable instead. The CLI has no plaintext file fallback.
+
+The default origin is `https://wiregum.com`. Set `WIREGUM_BASE_URL` to
+`https://develop.wiregum.com` or a local origin such as `http://localhost:3000`
+before logging in to that environment. Each origin has one saved key.
+Logging in with a live key replaces a saved test key for the same origin.
+
+For scripts and CI, inject `WIREGUM_MERCHANT_KEY` through your secret manager.
+When set, this variable takes precedence over the keyring, even if it is empty
+or invalid. Unset it to use the saved key. Use a key issued by the selected origin.
+
+Both `login` and `whoami` make one workspace request. With a valid key that lacks
+`workspace:read`, the CLI infers the mode from the key prefix and reports
+`workspace: null` in JSON. A rate limit error leaves the saved key unchanged.
+
+Logout removes the saved key for the current origin without making a network
+request. Environment variables remain active. To revoke a key, use Developers.
+
 ## Inspect your workspace
 
-Set `WIREGUM_MERCHANT_KEY` in your environment to a key with the `workspace:read` scope.
-The CLI defaults to `https://wiregum.com`. For staging or local development, set
-`WIREGUM_BASE_URL` to `https://develop.wiregum.com` or `http://localhost:3000`
-and use a key issued by that environment.
+Use a key with the `workspace:read` scope.
 
 ```sh
 wiregum workspace
