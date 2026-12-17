@@ -2,7 +2,7 @@
 
 A command-line interface for the [WireGum Merchant API](https://wiregum.com/docs/merchant-api).
 
-This early development build supports help and version information. Both commands run offline and require no API key.
+Use `wiregum workspace` to check which project and mode your Merchant API key selects. Help and version information are available offline.
 
 ## Run from source
 
@@ -32,6 +32,24 @@ wiregum --help
 ```
 
 Local builds report `wiregum dev` by default.
+
+## Inspect your workspace
+
+Set `WIREGUM_MERCHANT_KEY` in your environment to a key with the `workspace:read` scope.
+The CLI defaults to `https://wiregum.com`. For staging or local development, set
+`WIREGUM_BASE_URL` to `https://develop.wiregum.com` or `http://localhost:3000`
+and use a key issued by that environment.
+
+```sh
+wiregum workspace
+wiregum workspace --json
+wiregum workspace --json | jq -r '.data.slug'
+```
+
+Each invocation makes one request. The default output shows the project name, mode,
+ID, slug, currency and locales. Use `--json` to preserve the entire API response,
+including `mode` and `data`. Errors go to stderr. Exit codes are 0 for success,
+1 for request or response failures and 2 for invalid usage or configuration.
 
 ## Development
 

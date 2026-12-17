@@ -12,11 +12,15 @@ var version = "dev"
 const help = `WireGum CLI
 
 Usage
-  wiregum <command>
+  wiregum <command> [options]
 
 Commands
+  workspace  Show the project and mode for your Merchant API key
   help       Show this help
   version    Print the CLI version
+
+Options
+  --json     Print the full workspace response as JSON
 
 Merchant API documentation
   https://wiregum.com/docs/merchant-api
@@ -30,6 +34,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stdout, help)
 		return 0
+	}
+	if args[0] == "workspace" {
+		return workspace(args[1:], stdout, stderr)
 	}
 	if len(args) == 1 {
 		switch args[0] {
