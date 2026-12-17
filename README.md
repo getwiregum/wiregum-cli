@@ -214,6 +214,30 @@ go test ./...
 go vet ./...
 ```
 
+## Release builds
+
+Use GoReleaser 2.20.6 to check the configuration and build a local snapshot.
+Run these commands from the repository root with an empty or absent `dist/` directory.
+
+```sh
+goreleaser check
+goreleaser release --snapshot
+```
+
+Snapshots stay in `dist/`. The version printed by `wiregum version` includes the
+short commit ID. A snapshot does not create a tag or upload files.
+
+Pushing a version tag such as `v0.1.0` or `v0.1.0-rc.1` runs the checks and then
+prepares a draft GitHub release. Review the notes and assets before publishing.
+Keep `THIRD_PARTY_NOTICES.txt` in sync with the dependencies in the binaries.
+
+Each release includes AMD64 and ARM64 archives for macOS (`darwin`), Linux and
+Windows. Extract the archive for your platform and run `wiregum version` to
+confirm the version. For example, the macOS ARM64 archive for `v0.1.0` is
+`wiregum_0.1.0_darwin_arm64.tar.gz` and contains `wiregum`. Windows ZIP archives
+contain `wiregum.exe`. Compare the SHA-256 digest of the downloaded archive
+with its entry in `checksums.txt` before extracting it.
+
 ## License
 
 [MIT](LICENSE)
