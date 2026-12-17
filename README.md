@@ -51,6 +51,28 @@ ID, slug, currency and locales. Use `--json` to preserve the entire API response
 including `mode` and `data`. Errors go to stderr. Exit codes are 0 for success,
 1 for request or response failures and 2 for invalid usage or configuration.
 
+## Browse products
+
+Use a Merchant API key with the `products:read` scope. Both test and live keys
+read the same catalog.
+
+```sh
+wiregum products list
+wiregum products list --status active --limit 10
+wiregum products list --sku "SHIRT-BLUE"
+wiregum products list --json | jq -r '.data[].publicId'
+wiregum products get "$PRODUCT_ID"
+wiregum products get "$PRODUCT_ID" --json
+```
+
+Each list command fetches one page of up to 50 products by default. Set
+`--limit` to a number from 1 to 100. To continue, repeat the same filters and
+pass the displayed cursor with `--after`. In JSON, `nextCursor` is null on the last page.
+
+Use the product's public ID from the list for `get`. The detail view includes
+variant IDs, SKUs and titles. Use `--json` for the full record, including prices
+and translations.
+
 ## Development
 
 ```sh

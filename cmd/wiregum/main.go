@@ -16,11 +16,12 @@ Usage
 
 Commands
   workspace  Show the project and mode for your Merchant API key
+  products   List products or inspect a product and its variants
   help       Show this help
   version    Print the CLI version
 
 Options
-  --json     Print the full workspace response as JSON
+  --json     Print the full API response as JSON
 
 Merchant API documentation
   https://wiregum.com/docs/merchant-api
@@ -35,7 +36,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, help)
 		return 0
 	}
-	if args[0] == "workspace" {
+	switch args[0] {
+	case "products":
+		return products(args[1:], stdout, stderr)
+	case "workspace":
 		return workspace(args[1:], stdout, stderr)
 	}
 	if len(args) == 1 {
