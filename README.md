@@ -119,6 +119,25 @@ The detail view shows line items, discounts, shipping, tax and refunds. Terminal
 output formats amounts in the order currency. JSON preserves the API's integer
 amounts in minor units.
 
+## Track shipments
+
+Use a key with the `shipments:read` scope. The key selects test or live shipments.
+Filter by the order ID shown by `wiregum orders list` or by shipment status.
+
+```sh
+wiregum shipments list --status in_transit
+wiregum shipments list --order "$ORDER_ID"
+wiregum shipments list --updated-after 2026-12-01 --limit 10
+wiregum shipments list --order "$ORDER_ID" --json | jq '.data[].events'
+```
+
+Valid statuses are `draft`, `label_created`, `in_transit`, `delivered`, `failed`
+and `returned`. Matching is case-insensitive. Use the same creation, update and
+pagination options as for orders. Each invocation fetches one page.
+
+A dash indicates a missing carrier or tracking number. Use `--json` for the
+complete response, including the service, shipment dates and status history.
+
 ## Development
 
 ```sh

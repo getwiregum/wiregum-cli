@@ -19,6 +19,7 @@ Commands
   products   List products or inspect a product and its variants
   inventory  List stock levels and find low-stock variants
   orders     List orders or inspect an order and its line items
+  shipments  List shipments and tracking numbers
   help       Show this help
   version    Print the CLI version
 
@@ -39,6 +40,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	switch args[0] {
+	case "shipments":
+		return shipments(args[1:], stdout, stderr)
 	case "orders":
 		return orders(args[1:], stdout, stderr)
 	case "inventory":

@@ -47,9 +47,9 @@ func listQuery(args []string, filters ...string) (url.Values, bool, error) {
 			if value == "" || len(utf16.Encode([]rune(value))) > 255 || strings.ContainsRune(value, 0) {
 				return nil, false, fmt.Errorf("Invalid SKU.")
 			}
-		case "product":
+		case "product", "order":
 			if !identifier.MatchString(value) {
-				return nil, false, fmt.Errorf("Invalid product ID.")
+				return nil, false, fmt.Errorf("Invalid %s ID.", name)
 			}
 		case "available-lte":
 			if _, err := strconv.ParseUint(value, 10, 31); err != nil || len(value) > 10 {
