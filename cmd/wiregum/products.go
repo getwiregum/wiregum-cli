@@ -6,11 +6,9 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"regexp"
-	"strconv"
+
 	"strings"
 	"text/tabwriter"
-	"unicode/utf16"
 
 	"github.com/getwiregum/wiregum-cli/internal/merchant"
 )
@@ -22,8 +20,6 @@ const productsHelp = `Usage
 Requires products:read. Each list request returns one page (1-100 products, default 50).
 Repeat the filters with --after and the previous page's nextCursor to continue.
 `
-
-var identifier = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 
 type product struct {
 	PublicID, Slug, Status string
@@ -67,44 +63,8 @@ func productRequest(args []string) (string, url.Values, bool, error) {
 	if args[0] != "list" {
 		return "", nil, false, fmt.Errorf("Expected list or get.")
 	}
-	q := url.Values{}
-	asJSON := false
-	for i := 1; i < len(args); i++ {
-		flag := args[i]
-		if flag == "--json" && !asJSON {
-			asJSON = true
-			continue
-		}
-		name := strings.TrimPrefix(flag, "--")
-		if name == flag || q.Has(name) || i+1 == len(args) || strings.HasPrefix(args[i+1], "--") {
-			return "", nil, false, fmt.Errorf("Invalid or repeated list option.")
-		}
-		i++
-		value := strings.TrimSpace(args[i])
-		switch name {
-		case "status":
-			if value != "active" && value != "draft" {
-				return "", nil, false, fmt.Errorf("Use --status active or draft.")
-			}
-		case "limit":
-			n, err := strconv.Atoi(value)
-			if err != nil || n < 1 || n > 100 || len(value) > 3 || value[0] == '+' {
-				return "", nil, false, fmt.Errorf("Use a limit from 1 to 100.")
-			}
-		case "after":
-			if !identifier.MatchString(value) {
-				return "", nil, false, fmt.Errorf("Invalid cursor.")
-			}
-		case "sku":
-			if value == "" || len(utf16.Encode([]rune(value))) > 255 || strings.ContainsRune(value, 0) {
-				return "", nil, false, fmt.Errorf("Invalid SKU.")
-			}
-		default:
-			return "", nil, false, fmt.Errorf("Unknown list option.")
-		}
-		q.Set(name, value)
-	}
-	return "products", q, asJSON, nil
+	q, asJSON, err := listQuery(args[1:], "status", "sku")
+	return "products", q, asJSON, err
 }
 
 func printProducts(out io.Writer, body []byte, list, asJSON bool) error {

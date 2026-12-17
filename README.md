@@ -73,6 +73,26 @@ Use the product's public ID from the list for `get`. The detail view includes
 variant IDs, SKUs and titles. Use `--json` for the full record, including prices
 and translations.
 
+## Check inventory
+
+Use a key with the `inventory:read` scope. Each row represents one variant.
+Test and live keys read the same stock levels.
+
+```sh
+wiregum inventory list --available-lte 5
+wiregum inventory list --available-lte 0 --json | jq -r '.data[].sku'
+wiregum inventory list --sku "SHIRT-BLUE"
+wiregum inventory list --product "$PRODUCT_ID" --limit 10
+wiregum inventory list --updated-after 2026-12-01 --updated-before 2026-12-08
+```
+
+The threshold includes the specified quantity. Use zero to find variants with
+no available units. Dates start at midnight UTC. Timestamps must include a time
+zone. The start is inclusive and the end is exclusive.
+
+Each call fetches one page (default 50, maximum 100). Keep the same filters and
+use `--after` with the displayed cursor or the JSON `nextCursor` for the next page.
+
 ## Development
 
 ```sh

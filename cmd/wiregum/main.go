@@ -17,6 +17,7 @@ Usage
 Commands
   workspace  Show the project and mode for your Merchant API key
   products   List products or inspect a product and its variants
+  inventory  List stock levels and find low-stock variants
   help       Show this help
   version    Print the CLI version
 
@@ -37,6 +38,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	switch args[0] {
+	case "inventory":
+		return inventory(args[1:], stdout, stderr)
 	case "products":
 		return products(args[1:], stdout, stderr)
 	case "workspace":
