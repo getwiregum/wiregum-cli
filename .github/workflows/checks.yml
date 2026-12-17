@@ -1,0 +1,86 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name != 'schedule'
+    name: Test (${{ matrix.os }}, Go ${{ matrix.go }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        go: [stable]
+        include:
+          - os: ubuntu-latest
+            go: "1.26.x"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: true
+
+      - name: Check formatting and module files
+        if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
+        run: |
+          files=$(gofmt -l cmd internal)
+          if [ -n "$files" ]; then
+            printf 'Run go fmt ./... to format these files\n%s\n' "$files"
+            exit 1
+          fi
+          go mod tidy -diff
+
+      - run: go mod verify
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+
+      - name: Build standalone binaries for AMD64 and ARM64
+        if: matrix.go == 'stable'
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          for arch in amd64 arm64; do
+            GOARCH="$arch" go build -trimpath -o "$RUNNER_TEMP/wiregum-$arch" ./cmd/wiregum
+          done
+
+  vulnerabilities:
+    name: Check Go vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+
+      - name: Scan platform-specific code with govulncheck
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          for os in linux darwin windows; do
+            echo "Scanning $os"
+            GOOS="$os" govulncheck ./...
+          done
