@@ -20,11 +20,12 @@ Commands
   inventory  List stock levels and find low-stock variants
   orders     List orders or inspect an order and its line items
   shipments  List shipments and tracking numbers
+  usage      Check remaining project API requests and reset times
   help       Show this help
   version    Print the CLI version
 
 Options
-  --json     Print the full API response as JSON
+  --json     Print the result as JSON
 
 Merchant API documentation
   https://wiregum.com/docs/merchant-api
@@ -40,6 +41,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	switch args[0] {
+	case "usage":
+		return usage(args[1:], stdout, stderr)
 	case "shipments":
 		return shipments(args[1:], stdout, stderr)
 	case "orders":

@@ -138,6 +138,28 @@ pagination options as for orders. Each invocation fetches one page.
 A dash indicates a missing carrier or tracking number. Use `--json` for the
 complete response, including the service, shipment dates and status history.
 
+## Check API usage
+
+```sh
+wiregum usage
+wiregum usage --json
+wiregum usage --json | jq '.day.remaining'
+```
+
+All test and live keys in the project share the minute and 24-hour quotas.
+Each check makes one request to `GET /api/v1/workspace` and counts toward both
+limits. The remaining counts already reflect that request. To check usage
+without consuming quota, project owners can open **Developers → API usage**.
+
+The command reads quota headers only. A valid key without `workspace:read` can
+still check usage. If the quota is exhausted, the command displays the wait
+time and exits successfully when the headers are valid. It never retries.
+
+The CLI builds the JSON result from the headers. Each of `minute` and `day`
+contains `limit`, `remaining` and `resetAfterSeconds`. The top-level `waitSeconds`
+is zero while requests remain in both windows. Otherwise it reports how long
+to wait before the next request.
+
 ## Development
 
 ```sh

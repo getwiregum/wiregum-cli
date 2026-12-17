@@ -73,7 +73,7 @@ func (e *APIError) Error() string {
 	return msg
 }
 
-func (c *Client) Get(ctx context.Context, path string, query url.Values) (*Response, error) {
+func (c *Client) get(ctx context.Context, path string, query url.Values) (*http.Response, error) {
 	endpoint := url.URL{Path: "/api/v1/" + path, RawQuery: query.Encode()}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.origin+endpoint.String(), nil)
 	if err != nil {
@@ -81,7 +81,11 @@ func (c *Client) Get(ctx context.Context, path string, query url.Values) (*Respo
 	}
 	req.Header.Set("Authorization", "Bearer "+c.key)
 	req.Header.Set("Accept", "application/json")
-	res, err := c.http.Do(req)
+	return c.http.Do(req)
+}
+
+func (c *Client) Get(ctx context.Context, path string, query url.Values) (*Response, error) {
+	res, err := c.get(ctx, path, query)
 	if err != nil {
 		return nil, err
 	}
