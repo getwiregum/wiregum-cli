@@ -90,7 +90,7 @@ func TestUsageOffline(t *testing.T) {
 		out, err string
 	}{
 		{"usage --help", 0, usageHelp, ""},
-		{"usage --json --json", 2, "", usageHelp},
+		{"usage --json --json", 2, "", "wiregum usage --help"},
 		{"usage --json", 2, "", "WIREGUM_MERCHANT_KEY"},
 	} {
 		var out, errOut bytes.Buffer

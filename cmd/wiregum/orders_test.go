@@ -25,7 +25,7 @@ func TestOrders(t *testing.T) {
 			"orders?after=abc&created_after=2026-12-01&created_before=2026-12-02&limit=2&status=paid&updated_after=2026-12-03&updated_before=2026-12-04T10%3A00%3A00%2B01%3A00", list, 200,
 			"Mode: live ID NUMBER STATUS TOTAL CREATED ord_1 WG-42 PAID EUR 12.50 2026-12-01T10:00:00Z Next page: --after ord_1"},
 		{"list", "orders", `{"mode":"test","data":[],"nextCursor":null}`, 200, "Mode: test No orders found."},
-		{"get ord_1", "orders/ord_1", detail, 200, "Mode: test Order: WG-42 ID: ord_1 Status: PAID Created: 2026-12-01T10:00:00Z SKU ITEM QTY TOTAL A Blue shirt 2 EUR 12.00 Subtotal EUR 12.00 Discount EUR 2.00 Shipping EUR 2.50 Tax EUR 0.00 Total EUR 12.50 Refunded EUR 0.05"},
+		{"get ord_1", "orders/ord_1", detail, 200, "Mode: test Number WG-42 ID ord_1 Status PAID Created 2026-12-01T10:00:00Z SKU ITEM QTY TOTAL A Blue shirt 2 EUR 12.00 Subtotal EUR 12.00 Discount EUR 2.00 Shipping EUR 2.50 Tax EUR 0.00 Total EUR 12.50 Refunded EUR 0.05"},
 		{"list --json --status PENDING_PAYMENT", "orders?status=PENDING_PAYMENT", list, 200, ""},
 		{"get ord_1 --json", "orders/ord_1", detail, 200, ""},
 		{"get missing --json", "orders/missing", `{"error":{"message":"Resource not found."}}`, 404, "Resource not found."},
@@ -76,12 +76,12 @@ func TestOrdersUsage(t *testing.T) {
 	t.Setenv("WIREGUM_MERCHANT_KEY", "")
 	for _, args := range []string{"list --status active", "list --sku X", "list --created-after 2026-02-29", "list --created-before 2026-12-01 --created-after 2026-12-02", "list --updated-after 2026-12-01 --updated-before 2026-12-01", "get", "get ../", "get --json", "get abc --status paid"} {
 		var out, errOut bytes.Buffer
-		if code := run(strings.Fields("orders "+args), &out, &errOut); code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), ordersHelp) {
+		if code := run(strings.Fields("orders "+args), &out, &errOut); code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), "wiregum orders") {
 			t.Errorf("expected usage error for %s", args)
 		}
 	}
 	var out, errOut bytes.Buffer
-	if run([]string{"orders", "get", "--help"}, &out, &errOut) != 0 || out.String() != ordersHelp {
+	if run([]string{"orders", "get", "--help"}, &out, &errOut) != 0 || out.String() != ordersGetHelp {
 		t.Error("expected offline help")
 	}
 }

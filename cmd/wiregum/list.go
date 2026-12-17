@@ -19,20 +19,26 @@ func listQuery(args []string, filters ...string) (url.Values, bool, error) {
 	asJSON := false
 	for i := 0; i < len(args); i++ {
 		flag := args[i]
-		if flag == "--json" && !asJSON {
+		if flag == "--json" {
+			if asJSON {
+				return nil, false, fmt.Errorf("Use --json only once.")
+			}
 			asJSON = true
 			continue
 		}
 		name := strings.TrimPrefix(flag, "--")
+		if name == flag || (name != "limit" && name != "after" && !slices.Contains(filters, name)) {
+			return nil, false, fmt.Errorf("Unknown list option.")
+		}
 		key := strings.ReplaceAll(name, "-", "_")
-		if name == flag || q.Has(key) || i+1 == len(args) || strings.HasPrefix(args[i+1], "--") {
-			return nil, false, fmt.Errorf("Invalid or repeated list option.")
+		if q.Has(key) {
+			return nil, false, fmt.Errorf("Use %s only once.", flag)
+		}
+		if i+1 == len(args) || strings.HasPrefix(args[i+1], "--") {
+			return nil, false, fmt.Errorf("Provide a value for %s.", flag)
 		}
 		i++
 		value := strings.TrimSpace(args[i])
-		if name != "limit" && name != "after" && !slices.Contains(filters, name) {
-			return nil, false, fmt.Errorf("Unknown list option.")
-		}
 		switch name {
 		case "limit":
 			n, err := strconv.Atoi(value)

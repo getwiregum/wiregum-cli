@@ -60,12 +60,12 @@ func TestProductsUsage(t *testing.T) {
 	for _, args := range []string{"list --limit 0", "list --limit 101", "list --after ../", "list --status all", "list --sku", "list --json --json", "list --sku --json", "list --limit 1 --limit 2", "get", "get ../", "get --json", "get abc --sku x"} {
 		var out, errOut bytes.Buffer
 		code := run(strings.Fields("products "+args), &out, &errOut)
-		if code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), productsHelp) {
+		if code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), "wiregum products") {
 			t.Errorf("unexpected usage result for %q", args)
 		}
 	}
 	var out, errOut bytes.Buffer
-	if run([]string{"products", "list", "--help"}, &out, &errOut) != 0 || out.String() != productsHelp {
+	if run([]string{"products", "list", "--help"}, &out, &errOut) != 0 || out.String() != productsListHelp {
 		t.Error("expected offline help")
 	}
 }

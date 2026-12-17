@@ -6,19 +6,21 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-
 	"strings"
-	"text/tabwriter"
 
 	"github.com/getwiregum/wiregum-cli/internal/merchant"
 )
 
 const productsHelp = `Usage
-  wiregum products list [--status active|draft] [--sku SKU] [--limit N] [--after CURSOR] [--json]
-  wiregum products get <publicId> [--json]
+  wiregum products list [options]
+  wiregum products get <id> [--json]
 
-Requires products:read. Each list request returns one page (1-100 products, default 50).
-Repeat the filters with --after and the previous page's nextCursor to continue.
+Examples
+  wiregum products list --limit 10
+  wiregum products get prod_123
+
+Run wiregum products list --help for filters and pagination.
+Run wiregum products get --help for details.
 `
 
 type product struct {
@@ -27,15 +29,13 @@ type product struct {
 }
 
 func products(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 || (len(args) <= 2 && (args[len(args)-1] == "--help" || args[len(args)-1] == "-h")) {
-		fmt.Fprint(stdout, productsHelp)
-		return 0
-	}
 	path, query, asJSON, err := productRequest(args)
 	if err != nil {
-		fmt.Fprintln(stderr, err)
-		fmt.Fprint(stderr, productsHelp)
-		return 2
+		topic := "products"
+		if args[0] == "list" || args[0] == "get" {
+			topic += " " + args[0]
+		}
+		return usageError(stderr, topic, err)
 	}
 	client, err := merchant.FromEnv()
 	if err != nil {
@@ -99,30 +99,36 @@ func printProducts(out io.Writer, body []byte, list, asJSON bool) error {
 		return err
 	}
 	var buf strings.Builder
-	fmt.Fprintln(&buf, "Mode:", page.Mode)
-	table := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
+	d := terminal(out)
 	if list {
+		d.heading(&buf, "Products", page.Mode)
 		if len(page.Data) == 0 {
 			fmt.Fprintln(&buf, "No products found.")
 		} else {
-			fmt.Fprintln(table, "ID\tSLUG\tSTATUS\tVARIANTS")
+			var rows [][]string
 			for _, p := range page.Data {
-				fmt.Fprintf(table, "%s\t%s\t%s\t%d\n", p.PublicID, terminalText(p.Slug), terminalText(p.Status), len(p.Variants))
+				rows = append(rows, []string{p.PublicID, terminalText(p.Slug), terminalText(p.Status), fmt.Sprint(len(p.Variants))})
 			}
+			d.table(&buf, []string{"ID", "SLUG", "STATUS", "VARIANTS"}, rows)
 		}
+		d.next(&buf, page.NextCursor)
 	} else {
 		p := page.Data[0]
-		fmt.Fprintf(&buf, "Product: %s\nID: %s\nStatus: %s\nVariants: %d\n", terminalText(p.Slug), p.PublicID, terminalText(p.Status), len(p.Variants))
+		d.heading(&buf, "Product", page.Mode)
+		d.fields(&buf,
+			[2]string{"Slug", terminalText(p.Slug)},
+			[2]string{"ID", p.PublicID},
+			[2]string{"Status", terminalText(p.Status)},
+			[2]string{"Variants", fmt.Sprint(len(p.Variants))},
+		)
 		if len(p.Variants) > 0 {
-			fmt.Fprintln(table, "VARIANT ID\tSKU\tTITLE")
+			fmt.Fprintln(&buf)
+			var rows [][]string
 			for _, v := range p.Variants {
-				fmt.Fprintf(table, "%s\t%s\t%s\n", terminalText(v.PublicID), terminalText(v.SKU), terminalText(v.Title))
+				rows = append(rows, []string{terminalText(v.PublicID), terminalText(v.SKU), terminalText(v.Title)})
 			}
+			d.table(&buf, []string{"VARIANT ID", "SKU", "TITLE"}, rows)
 		}
-	}
-	table.Flush()
-	if page.NextCursor != "" {
-		fmt.Fprintln(&buf, "Next page: --after", page.NextCursor)
 	}
 	_, err := io.WriteString(out, buf.String())
 	return err

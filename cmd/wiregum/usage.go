@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"text/tabwriter"
+	"strings"
 	"time"
 
 	"github.com/getwiregum/wiregum-cli/internal/merchant"
@@ -15,17 +15,16 @@ const usageHelp = `Usage: wiregum usage [--json]
 
 Check the project quota shared by all test and live keys.
 Each check counts as one API request. Reset times in JSON are in seconds.
+
+Examples
+  wiregum usage
+  wiregum usage --json
 `
 
 func usage(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Fprint(stdout, usageHelp)
-		return 0
-	}
 	asJSON := len(args) == 1 && args[0] == "--json"
 	if len(args) != 0 && !asJSON {
-		fmt.Fprint(stderr, usageHelp)
-		return 2
+		return usageError(stderr, "usage", "Expected only the optional --json flag.")
 	}
 	client, err := merchant.FromEnv()
 	if err != nil {
@@ -48,16 +47,20 @@ func usage(args []string, stdout, stderr io.Writer) int {
 }
 
 func printUsage(out io.Writer, result merchant.Usage) error {
-	table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(table, "Project quota (test and live keys combined)")
-	fmt.Fprintln(table, "WINDOW\tREMAINING\tLIMIT\tRESETS IN")
-	row := func(label string, q merchant.Quota) {
-		fmt.Fprintf(table, "%s\t%d\t%d\t%s\n", label, q.Remaining, q.Limit, time.Duration(q.ResetAfterSeconds)*time.Second)
+	d := terminal(out)
+	var buf strings.Builder
+	fmt.Fprintln(&buf, d.style("1", "Project quota (test and live keys combined)"))
+	if d.width > 0 {
+		fmt.Fprintln(&buf)
 	}
-	row("1 minute", result.Minute)
-	row("24 hours", result.Day)
+	row := func(label string, q merchant.Quota) []string {
+		return []string{label, fmt.Sprint(q.Remaining), fmt.Sprint(q.Limit), (time.Duration(q.ResetAfterSeconds) * time.Second).String()}
+	}
+	d.table(&buf, []string{"WINDOW", "REMAINING", "LIMIT", "RESETS IN"}, [][]string{row("1 minute", result.Minute), row("24 hours", result.Day)})
 	if result.WaitSeconds > 0 {
-		fmt.Fprintf(table, "Wait %s before the next request.\n", time.Duration(result.WaitSeconds)*time.Second)
+		fmt.Fprintln(&buf, d.style("33", fmt.Sprintf("Wait %s before the next request.", time.Duration(result.WaitSeconds)*time.Second)))
 	}
-	return table.Flush()
+	_, err := io.WriteString(out, buf.String())
+	return err
+
 }

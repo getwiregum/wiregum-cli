@@ -33,6 +33,22 @@ wiregum --help
 
 Local builds report `wiregum dev` by default.
 
+## Explore commands
+
+Help works offline. Use either form to see examples, filters and required scopes.
+
+```sh
+wiregum --help
+wiregum help orders list
+wiregum orders get --help
+```
+
+Interactive output highlights the current mode and status. If a table is too
+wide for the terminal, the CLI shows each record vertically and keeps the full
+IDs and tracking numbers. Set `NO_COLOR=1` to disable ANSI styling.
+Redirected output and pipes are plain text. For scripts, use `--json` to avoid
+depending on table formatting. Errors go to stderr.
+
 ## Authenticate
 
 Create a Merchant API key in Developers and grant the scopes needed for your commands.

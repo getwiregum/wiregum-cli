@@ -77,7 +77,7 @@ func TestWorkspaceOffline(t *testing.T) {
 				t.Error("expected offline help")
 			}
 		case "--unknown":
-			if code != 2 || out.Len() != 0 || errOut.String() != workspaceHelp {
+			if code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), "wiregum workspace --help") {
 				t.Error("expected usage error")
 			}
 		case "--json":

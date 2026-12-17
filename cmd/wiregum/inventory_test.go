@@ -48,7 +48,7 @@ func TestInventoryUsage(t *testing.T) {
 	t.Setenv("WIREGUM_MERCHANT_KEY", "")
 	for _, opts := range []string{"--status active", "--available-lte -1", "--available-lte 2147483648", "--available-lte 1.5", "--available-lte 1 --available-lte 2", "--product ../", "--updated-before 2026-02-29", "--updated-after 2026-12-01 --updated-before 2026-12-01T01:00:00+01:00"} {
 		var out, errOut bytes.Buffer
-		if code := run(strings.Fields("inventory list "+opts), &out, &errOut); code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), inventoryHelp) {
+		if code := run(strings.Fields("inventory list "+opts), &out, &errOut); code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), "wiregum inventory") {
 			t.Errorf("expected usage error for %s", opts)
 		}
 	}

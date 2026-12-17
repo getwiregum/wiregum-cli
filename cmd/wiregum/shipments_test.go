@@ -68,7 +68,7 @@ func TestShipmentsUsage(t *testing.T) {
 	t.Setenv("WIREGUM_MERCHANT_KEY", "")
 	for _, args := range []string{"get sh_1", "list --order ../", "list --status shipped", "list --sku X", "list --order a --order b", "list --limit 101", "list --updated-after 2026-12-02 --updated-before 2026-12-01"} {
 		var out, errOut bytes.Buffer
-		if code := run(strings.Fields("shipments "+args), &out, &errOut); code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), shipmentsHelp) {
+		if code := run(strings.Fields("shipments "+args), &out, &errOut); code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), "wiregum shipments") {
 			t.Errorf("expected usage error for %s", args)
 		}
 	}

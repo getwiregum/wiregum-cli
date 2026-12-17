@@ -15,17 +15,16 @@ const workspaceHelp = `Usage: wiregum workspace [--json]
 
 Show the project and mode for the active key (requires workspace:read).
 Use --json to print the full API response.
+
+Examples
+  wiregum workspace
+  wiregum workspace --json
 `
 
 func workspace(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Fprint(stdout, workspaceHelp)
-		return 0
-	}
 	asJSON := len(args) == 1 && args[0] == "--json"
 	if len(args) != 0 && !asJSON {
-		fmt.Fprint(stderr, workspaceHelp)
-		return 2
+		return usageError(stderr, "workspace", "Expected only the optional --json flag.")
 	}
 	client, err := merchant.FromEnv()
 	if err != nil {
@@ -53,22 +52,17 @@ func workspace(args []string, stdout, stderr io.Writer) int {
 		_, err = fmt.Fprintln(stdout, strings.TrimSpace(string(res.Body)))
 	} else {
 		w := result.Data
-		_, err = fmt.Fprintf(stdout, `Workspace        %s
-Mode             %s
-ID               %s
-Slug             %s
-Currency         %s
-Default locale   %s
-Enabled locales  %s
-`,
-			terminalText(w.Name),
-			result.Mode,
-			terminalText(w.ID),
-			terminalText(w.Slug),
-			strings.ToUpper(terminalText(w.Currency)),
-			terminalText(w.DefaultLocale),
-			terminalText(strings.Join(w.EnabledLocales, ", ")),
+		var buf strings.Builder
+		terminal(stdout).fields(&buf,
+			[2]string{"Workspace", terminalText(w.Name)},
+			[2]string{"Mode", result.Mode},
+			[2]string{"ID", terminalText(w.ID)},
+			[2]string{"Slug", terminalText(w.Slug)},
+			[2]string{"Currency", strings.ToUpper(terminalText(w.Currency))},
+			[2]string{"Default locale", terminalText(w.DefaultLocale)},
+			[2]string{"Enabled locales", terminalText(strings.Join(w.EnabledLocales, ", "))},
 		)
+		_, err = io.WriteString(stdout, buf.String())
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)

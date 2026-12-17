@@ -9,39 +9,31 @@ import (
 // Release builds set version with -ldflags "-X main.version=...".
 var version = "dev"
 
-const help = `WireGum CLI
-
-Usage
-  wiregum <command> [options]
-
-Commands
-  login      Verify and save a Merchant API key
-  logout     Remove the saved key for this API origin
-  whoami     Check the active credentials and workspace
-  workspace  Show the project and mode for your Merchant API key
-  products   List products or inspect a product and its variants
-  inventory  List stock levels and find low-stock variants
-  orders     List orders or inspect an order and its line items
-  shipments  List shipments and tracking numbers
-  usage      Check remaining project API requests and reset times
-  help       Show this help
-  version    Print the CLI version
-
-Options
-  --json     Print the result as JSON
-
-Merchant API documentation
-  https://wiregum.com/docs/merchant-api
-`
-
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprint(stdout, help)
-		return 0
+		return showHelp(stdout, stderr, nil)
+	}
+	if len(args) == 2 && args[0] == "help" && (args[1] == "--help" || args[1] == "-h") {
+		return showHelp(stdout, stderr, nil)
+	}
+	if args[0] == "help" {
+		return showHelp(stdout, stderr, args[1:])
+	}
+	if last := args[len(args)-1]; last == "-h" || last == "--help" {
+		return showHelp(stdout, stderr, args[:len(args)-1])
+	}
+	if len(args) == 1 {
+		switch args[0] {
+		case "products", "inventory", "orders", "shipments":
+			return showHelp(stdout, stderr, args)
+		case "version", "--version", "-v":
+			fmt.Fprintln(stdout, "wiregum", version)
+			return 0
+		}
 	}
 	switch args[0] {
 	case "login", "logout", "whoami":
@@ -59,16 +51,5 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "workspace":
 		return workspace(args[1:], stdout, stderr)
 	}
-	if len(args) == 1 {
-		switch args[0] {
-		case "help", "--help", "-h":
-			fmt.Fprint(stdout, help)
-			return 0
-		case "version", "--version", "-v":
-			fmt.Fprintln(stdout, "wiregum", version)
-			return 0
-		}
-	}
-	fmt.Fprintln(stderr, "Invalid command or arguments. Run 'wiregum --help' for usage.")
-	return 2
+	return usageError(stderr, "", "Invalid command or arguments.")
 }

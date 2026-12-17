@@ -6,44 +6,35 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/getwiregum/wiregum-cli/internal/merchant"
 )
 
 const inventoryHelp = `Usage: wiregum inventory list [options]
 
+Options
   --available-lte N      Show variants with at most N available units
   --sku SKU              Match an exact SKU
   --product ID           Filter by product public ID
   --updated-after DATE   Include updates at or after DATE
   --updated-before DATE  Include updates before DATE
-  --limit N              Page size (1-100, default 50)
-  --after CURSOR         Continue from the previous page
-  --json                 Print the full API response
+` + pagingHelp + `
+Examples
+  wiregum inventory list --available-lte 5
+  wiregum inventory list --product prod_123 --json
 
-Requires inventory:read. Use YYYY-MM-DD (UTC) or an ISO timestamp with a time zone.
+Requires inventory:read.
+Use YYYY-MM-DD (UTC) or an ISO timestamp with a time zone.
 `
 
 func inventory(args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == "list" {
-		args = args[1:]
-	} else if len(args) == 0 || len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Fprint(stdout, inventoryHelp)
-		return 0
-	} else {
-		fmt.Fprint(stderr, inventoryHelp)
-		return 2
+	if args[0] != "list" {
+		return usageError(stderr, "inventory", "Expected list.")
 	}
-	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
-		fmt.Fprint(stdout, inventoryHelp)
-		return 0
-	}
+	args = args[1:]
 	query, asJSON, err := listQuery(args, "sku", "product", "available-lte", "updated-after", "updated-before")
 	if err != nil {
-		fmt.Fprintln(stderr, err)
-		fmt.Fprint(stderr, inventoryHelp)
-		return 2
+		return usageError(stderr, "inventory list", err)
 	}
 	client, err := merchant.FromEnv()
 	if err != nil {
@@ -84,20 +75,20 @@ func printInventory(out io.Writer, body []byte, asJSON bool) error {
 		return err
 	}
 	var buf strings.Builder
-	fmt.Fprintln(&buf, "Mode:", page.Mode)
+	d := terminal(out)
+	d.heading(&buf, "Inventory", page.Mode)
 	if len(page.Data) == 0 {
 		fmt.Fprintln(&buf, "No inventory found.")
 	} else {
-		table := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
-		fmt.Fprintln(table, "SKU\tAVAILABLE\tON HAND\tRESERVED\tVARIANT ID\tPRODUCT ID")
+		rows := make([][]string, 0, len(page.Data))
 		for _, v := range page.Data {
-			fmt.Fprintf(table, "%s\t%d\t%d\t%d\t%s\t%s\n", terminalText(v.SKU), *v.Available, *v.StockOnHand, *v.StockReserved, v.PublicID, v.Product.PublicID)
+			rows = append(rows, []string{
+				terminalText(v.SKU), fmt.Sprint(*v.Available), fmt.Sprint(*v.StockOnHand), fmt.Sprint(*v.StockReserved), v.PublicID, v.Product.PublicID,
+			})
 		}
-		table.Flush()
+		d.table(&buf, []string{"SKU", "AVAILABLE", "ON HAND", "RESERVED", "VARIANT ID", "PRODUCT ID"}, rows)
 	}
-	if page.NextCursor != "" {
-		fmt.Fprintln(&buf, "Next page: --after", page.NextCursor)
-	}
+	d.next(&buf, page.NextCursor)
 	_, err := io.WriteString(out, buf.String())
 	return err
 }

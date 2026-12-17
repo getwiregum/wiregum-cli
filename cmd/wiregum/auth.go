@@ -17,10 +17,12 @@ const loginHelp = `Usage: wiregum login [--stdin]
 
 Verify a Merchant API key and replace the saved key for this API origin.
 Input is hidden. Use --stdin to pipe a key from a secret manager.
+WIREGUM_MERCHANT_KEY takes precedence over saved credentials.
 `
 const logoutHelp = `Usage: wiregum logout
 
 Remove the saved key for this API origin. The key remains valid on WireGum.
+Unset WIREGUM_MERCHANT_KEY separately if you use it.
 `
 const whoamiHelp = `Usage: wiregum whoami [--json]
 
@@ -29,16 +31,13 @@ Check the active key, its source, API origin, mode and accessible workspace.
 
 func auth(args []string, in io.Reader, out, errOut io.Writer) int {
 	command := args[0]
-	help := map[string]string{"login": loginHelp, "logout": logoutHelp, "whoami": whoamiHelp}[command]
 	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
-		fmt.Fprint(out, help)
-		return 0
+		return showHelp(out, errOut, args[:1])
 	}
 	stdin := command == "login" && len(args) == 2 && args[1] == "--stdin"
 	asJSON := command == "whoami" && len(args) == 2 && args[1] == "--json"
 	if len(args) != 1 && !stdin && !asJSON {
-		fmt.Fprint(errOut, help)
-		return 2
+		return usageError(errOut, command, "Invalid arguments.")
 	}
 	origin, err := merchant.Origin()
 	if err != nil {
@@ -85,15 +84,13 @@ func auth(args []string, in io.Reader, out, errOut io.Writer) int {
 		}
 		return 0
 	}
-	fmt.Fprintln(out, "API        ", identity.Origin)
-	fmt.Fprintln(out, "Source     ", identity.Source)
-	fmt.Fprintln(out, "Mode       ", identity.Mode)
+	fields := [][2]string{{"API", identity.Origin}, {"Source", identity.Source}, {"Mode", identity.Mode}}
 	if identity.Workspace == nil {
-		fmt.Fprintln(out, "Workspace   Requires workspace:read")
+		fields = append(fields, [2]string{"Workspace", "Requires workspace:read"})
 	} else {
-		fmt.Fprintln(out, "Workspace  ", terminalText(identity.Workspace.Name))
-		fmt.Fprintln(out, "ID         ", terminalText(identity.Workspace.ID))
+		fields = append(fields, [2]string{"Workspace", terminalText(identity.Workspace.Name)}, [2]string{"ID", terminalText(identity.Workspace.ID)})
 	}
+	terminal(out).fields(out, fields...)
 	return 0
 }
 

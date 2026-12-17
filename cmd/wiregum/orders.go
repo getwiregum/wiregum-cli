@@ -9,26 +9,20 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/getwiregum/wiregum-cli/internal/merchant"
 )
 
 const ordersHelp = `Usage
-  wiregum orders list [options] [--json]
+  wiregum orders list [options]
   wiregum orders get <id> [--json]
 
-List options
-  --status STATUS        draft, pending_payment, paid, fulfilling, shipped, cancelled, refunded
-  --created-after DATE   Created at or after DATE
-  --created-before DATE  Created before DATE
-  --updated-after DATE   Updated at or after DATE
-  --updated-before DATE  Updated before DATE
-  --limit N              Page size (1-100, default 50)
-  --after CURSOR         Continue from the previous page
+Examples
+  wiregum orders list --limit 10
+  wiregum orders get ord_123
 
-Requires orders:read. Use YYYY-MM-DD (UTC) or an ISO timestamp with a time zone.
-Use the ID column for get. The key selects test or live orders.
+Run wiregum orders list --help for filters and pagination.
+Run wiregum orders get --help for details.
 `
 
 type order struct {
@@ -42,15 +36,13 @@ type order struct {
 }
 
 func orders(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 || len(args) <= 2 && (args[len(args)-1] == "--help" || args[len(args)-1] == "-h") {
-		fmt.Fprint(stdout, ordersHelp)
-		return 0
-	}
 	path, query, asJSON, err := orderRequest(args)
 	if err != nil {
-		fmt.Fprintln(stderr, err)
-		fmt.Fprint(stderr, ordersHelp)
-		return 2
+		topic := "orders"
+		if args[0] == "list" || args[0] == "get" {
+			topic += " " + args[0]
+		}
+		return usageError(stderr, topic, err)
 	}
 	client, err := merchant.FromEnv()
 	if err != nil {
@@ -117,35 +109,49 @@ func printOrders(out io.Writer, body []byte, list, asJSON bool) error {
 	}
 
 	var buf strings.Builder
-	fmt.Fprintln(&buf, "Mode:", page.Mode)
-	table := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
-	switch {
-	case !list:
-		page.Data[0].writeDetail(table)
-	case len(page.Data) == 0:
-		fmt.Fprintln(table, "No orders found.")
-	default:
-		fmt.Fprintln(table, "ID\tNUMBER\tSTATUS\tTOTAL\tCREATED")
-		for _, o := range page.Data {
-			fmt.Fprintf(table, "%s\t%s\t%s\t%s\t%s\n", o.ID, terminalText(o.Number), terminalText(o.Status), o.money(o.TotalAmount), terminalText(o.CreatedAt))
+	d := terminal(out)
+	if !list {
+		d.heading(&buf, "Order", page.Mode)
+		page.Data[0].writeDetail(&buf, d)
+	} else {
+		d.heading(&buf, "Orders", page.Mode)
+		if len(page.Data) == 0 {
+			fmt.Fprintln(&buf, "No orders found.")
+		} else {
+			var rows [][]string
+			for _, o := range page.Data {
+				rows = append(rows, []string{o.ID, terminalText(o.Number), terminalText(o.Status), o.money(o.TotalAmount), terminalText(o.CreatedAt)})
+			}
+			d.table(&buf, []string{"ID", "NUMBER", "STATUS", "TOTAL", "CREATED"}, rows)
 		}
-	}
-	table.Flush()
-	if page.NextCursor != "" {
-		fmt.Fprintln(&buf, "Next page: --after", page.NextCursor)
+		d.next(&buf, page.NextCursor)
 	}
 	_, err := io.WriteString(out, buf.String())
 	return err
 }
 
-func (o *order) writeDetail(w io.Writer) {
-	fmt.Fprintf(w, "Order: %s\nID: %s\nStatus: %s\nCreated: %s\n\n", terminalText(o.Number), o.ID, terminalText(o.Status), terminalText(o.CreatedAt))
-	fmt.Fprintln(w, "SKU\tITEM\tQTY\tTOTAL")
+func (o *order) writeDetail(w io.Writer, d display) {
+	d.fields(w,
+		[2]string{"Number", terminalText(o.Number)},
+		[2]string{"ID", o.ID},
+		[2]string{"Status", terminalText(o.Status)},
+		[2]string{"Created", terminalText(o.CreatedAt)},
+	)
+	fmt.Fprintln(w)
+	var rows [][]string
 	for _, item := range o.LineItems {
-		fmt.Fprintf(w, "%s\t%s\t%d\t%s\n", terminalText(item.SKU), terminalText(item.Name), item.Quantity, o.money(item.TotalAmount))
+		rows = append(rows, []string{terminalText(item.SKU), terminalText(item.Name), strconv.Itoa(item.Quantity), o.money(item.TotalAmount)})
 	}
-	fmt.Fprintf(w, "\nSubtotal\t%s\nDiscount\t%s\nShipping\t%s\nTax\t%s\nTotal\t%s\nRefunded\t%s\n",
-		o.money(o.SubtotalAmount), o.money(o.DiscountAmount), o.money(o.ShippingAmount), o.money(o.TaxAmount), o.money(o.TotalAmount), o.money(o.RefundedAmount))
+	d.table(w, []string{"SKU", "ITEM", "QTY", "TOTAL"}, rows)
+	fmt.Fprintln(w)
+	d.fields(w,
+		[2]string{"Subtotal", o.money(o.SubtotalAmount)},
+		[2]string{"Discount", o.money(o.DiscountAmount)},
+		[2]string{"Shipping", o.money(o.ShippingAmount)},
+		[2]string{"Tax", o.money(o.TaxAmount)},
+		[2]string{"Total", o.money(o.TotalAmount)},
+		[2]string{"Refunded", o.money(o.RefundedAmount)},
+	)
 }
 
 // Match WireGum's supported currencies without floating-point rounding.
