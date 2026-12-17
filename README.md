@@ -4,6 +4,47 @@ A command-line interface for the [WireGum Merchant API](https://wiregum.com/docs
 
 Use `wiregum whoami` to check the active key source, API origin, mode and workspace. Help and version information are available offline.
 
+## Install or update
+
+The installers below will be available after the first stable [GitHub release](https://github.com/getwiregum/wiregum-cli/releases).
+Until then, [build locally](#build-locally). Review the [shell script](install.sh)
+or [PowerShell script](install.ps1) before running it.
+
+### macOS and Linux
+
+```sh
+curl -fsSL https://github.com/getwiregum/wiregum-cli/releases/latest/download/install.sh | sh
+```
+
+The default directory is `$HOME/.local/bin`. If needed, add the following line
+to your shell profile and open a new terminal.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### Windows PowerShell
+
+```powershell
+Invoke-RestMethod https://github.com/getwiregum/wiregum-cli/releases/latest/download/install.ps1 | Invoke-Expression
+```
+
+The default directory is `%LOCALAPPDATA%\WireGum\bin`. If needed, add this
+directory to your user Path in Environment Variables and open a new terminal.
+
+### Verify or remove the installation
+
+Run `wiregum version` and `wiregum --help`. Both installers support AMD64 and
+ARM64. Set `WIREGUM_INSTALL_DIR` to an absolute directory to override the default.
+Neither script edits shell profiles or environment settings.
+
+Rerun the same installer to update. It verifies the archive against the release's
+SHA-256 checksum before replacing the executable. Close any running Windows CLI
+processes before updating.
+
+To uninstall, run `wiregum logout` for each origin whose saved key you want to
+remove, then delete `wiregum` or `wiregum.exe` from the installation directory.
+
 ## Run from source
 
 Use Go 1.26 or later. Run these commands from the repository root.

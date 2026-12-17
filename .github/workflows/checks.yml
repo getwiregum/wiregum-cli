@@ -53,6 +53,15 @@ jobs:
       - run: go vet ./...
       - run: go test -count=1 ./...
 
+      - name: Test the macOS and Linux installer
+        if: runner.os != 'Windows' && matrix.go == 'stable'
+        run: sh .github/tests/install.sh
+
+      - name: Test the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./.github/tests/install.ps1
+
       - name: Build standalone binaries for AMD64 and ARM64
         if: matrix.go == 'stable'
         shell: bash
